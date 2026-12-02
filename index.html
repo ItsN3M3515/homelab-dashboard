@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Private dashboard for the Ark home lab: machines, sync, backups and services, with owner-only tasks.">
+  <title>Ark · Home lab</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="theme-color" content="#111416">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./readonly-shim.js"></script>
+  <meta name="robots" content="noindex">
+  <style>.portfolio-note{position:sticky;top:0;z-index:50;padding:.45rem 1rem;font:500 .85rem/1.4 system-ui,sans-serif;text-align:center;background:color-mix(in srgb,currentColor 8%,transparent);backdrop-filter:blur(6px)}.copy,.ssh-link,.nav.sites,#wake-ark-hp{display:none!important}</style>
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./light.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <div class="shell">
+    <aside class="side" aria-label="Dashboard">
+      <div class="brand">
+        <span class="mark">ARK</span>
+        <span class="label age" id="feed-status">Connecting…</span>
+      </div>
+      <nav class="nav" aria-label="Sections">
+        <a class="nav-link" href="#overview" data-view="overview"><span class="nav-name">Overview</span><span class="nav-mark" id="nav-overview"></span></a>
+        <a class="nav-link" href="#machines" data-view="machines"><span class="nav-name">Machines</span><span class="nav-mark" id="nav-machines"></span></a>
+        <a class="nav-link" href="#storage" data-view="storage"><span class="nav-name">Sync &amp; backups</span><span class="nav-mark" id="nav-storage"></span></a>
+        <a class="nav-link" href="#services" data-view="services"><span class="nav-name">Services</span><span class="nav-mark" id="nav-services"></span></a>
+        <a class="nav-link" href="#checks" data-view="checks"><span class="nav-name">Checks</span><span class="nav-mark" id="nav-checks"></span></a>
+        <a class="nav-link" href="#activity" data-view="activity"><span class="nav-name">Activity</span><span class="nav-mark" id="nav-activity"></span></a>
+      </nav>
+      <nav class="nav sites" aria-label="Other sites">
+        <span class="label sites-title">Other sites</span>
+        <a class="nav-link site-link" id="minecraft-site" href="#" target="_blank" rel="noopener"><span class="nav-name">Minecraft panel</span><span class="site-arrow" aria-hidden="true">↗</span></a>
+        <a class="nav-link site-link" id="power-site" href="#" target="_blank" rel="noopener"><span class="nav-name">Home Power</span><span class="site-arrow" aria-hidden="true">↗</span></a>
+      </nav>
+      <div class="side-foot">
+        <span class="label" id="mode-label">Read-only</span>
+        <button class="btn small" id="refresh" type="button">Refresh</button>
+      </div>
+    </aside>
+
+    <main id="main" tabindex="-1">
+      <p id="demo-notice" class="notice" hidden><strong>Local demo.</strong> Device statuses are sample data. Power and service actions are simulated.</p>
+      <div id="connection-notice" class="notice" role="status">Waiting for the first observation. No service health has been confirmed.</div>
+      <div id="asleep" class="notice asleep" hidden><span id="wake-text" role="status">Ark is not answering. Spark can wake it.</span> <button class="btn small" id="wake-ark" type="button" hidden>Wake Ark</button><a class="btn small" id="wake-ark-hp" href="#" target="_blank" rel="noopener">Wake Ark in Home Power ↗</a></div>
+
+      <section class="view" id="overview" aria-labelledby="hero-title">
+        <div class="view-head">
+          <div class="overview-title">
+            <h1 id="hero-title">Home lab</h1>
+            <details class="overview-attention" id="overview-attention" hidden>
+              <summary><span class="light warn" aria-hidden="true"></span><span id="attention-summary">Needs attention</span></summary>
+              <div id="attention-content"></div>
+            </details>
+          </div>
+          <p><b id="overall-title">Awaiting telemetry</b></p>
+        </div>
+        <div id="device-cards" class="machines"><p class="empty-state">Machines appear after the first observation.</p></div>
+        <section class="overview-tools" aria-labelledby="overview-tools-title">
+          <h2 id="overview-tools-title">Tools</h2>
+          <div id="tiles" class="tiles"></div>
+        </section>
+      </section>
+
+      <section class="view" id="machines" aria-labelledby="machines-title">
+        <div class="view-head"><h2 id="machines-title">Machines</h2><p class="label">CPU, memory and temperature · last hour</p></div>
+        <div id="machine-panels" class="panels"><p class="empty-state">Machines appear after the first observation.</p></div>
+      </section>
+
+      <section class="view" id="storage" aria-labelledby="storage-title">
+        <div class="view-head"><h2 id="storage-title">Sync &amp; backups</h2></div>
+        <div class="figs">
+          <article class="fig" aria-labelledby="sync-title">
+            <span class="label" id="sync-title">Sync · Powerstation ← Ark → Laptop</span>
+            <div class="chain" id="sync-chain" aria-hidden="true"></div>
+            <div id="sync-content" class="fig-body"><p class="empty-state">No folder health has been confirmed.</p></div>
+          </article>
+          <article class="fig" aria-labelledby="backup-title">
+            <span class="label" id="backup-title">Backups</span>
+            <div id="backup-content" class="fig-body"><p class="empty-state">No backup evidence has been received.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="services" aria-labelledby="services-title">
+        <div class="view-head"><h2 id="services-title">Services</h2></div>
+        <div class="figs three" id="tools">
+          <article class="fig" aria-labelledby="minecraft-title">
+            <span class="label" id="minecraft-title">Minecraft</span>
+            <div id="minecraft-content" class="fig-body"><p class="empty-state">Server state has not been received.</p></div>
+            <details id="minecraft-diagnosis" class="offline-diagnosis">
+              <summary>Why is Minecraft offline?</summary>
+              <div id="minecraft-check-path"></div>
+            </details>
+          </article>
+          <article class="fig" aria-labelledby="gatus-title">
+            <div class="fig-head"><span class="label" id="gatus-title">Gatus</span><span id="gatus-tool-state" class="badge" data-state="unknown">Unknown</span></div>
+            <div id="service-content" class="fig-body"><p class="empty-state">Service checks have not been received.</p></div>
+            <a id="gatus-link" class="tool-link" href="#" target="_blank" rel="noopener">Open Gatus →</a>
+          </article>
+          <article class="fig" aria-labelledby="netdata-title">
+            <div class="fig-head"><span class="label" id="netdata-title">Ark load · Netdata</span><span id="netdata-tool-state" class="badge" data-state="unknown">Unknown</span></div>
+            <div id="netdata-content" class="fig-body"><p class="empty-state">Netdata has not been observed.</p></div>
+            <a id="netdata-link" class="tool-link" href="#" target="_blank" rel="noopener">Open Netdata →</a>
+          </article>
+          <article class="fig" aria-labelledby="tailscale-title">
+            <span class="label" id="tailscale-title">Tailscale</span>
+            <div id="tailscale-content" class="fig-body"><p class="empty-state">The tailnet has not been checked.</p></div>
+          </article>
+          <article class="fig" aria-labelledby="internet-title">
+            <span class="label" id="internet-title">Internet</span>
+            <div id="internet-content" class="fig-body"><p class="empty-state">The internet check is not set up.</p></div>
+          </article>
+          <article class="fig" aria-labelledby="forgejo-title">
+            <span class="label" id="forgejo-title">Forgejo · pushes and CI</span>
+            <div id="forgejo-content" class="fig-body"><p class="empty-state">Forgejo is not set up.</p></div>
+          </article>
+          <article class="fig" aria-labelledby="certs-title">
+            <span class="label" id="certs-title">Certificates</span>
+            <div id="certs-content" class="fig-body"><p class="empty-state">No certificates are watched.</p></div>
+          </article>
+          <article class="fig" aria-labelledby="spark-title">
+            <span class="label" id="spark-title">Spark</span>
+            <div id="spark-content" class="fig-body"><p class="empty-state">Spark has not been checked.</p></div>
+            <div class="pair-wake"><p class="note" id="wake-status" role="status">Checking this device's wake pairing…</p><button class="btn small" id="pair-wake" type="button" disabled>Pair this device for wake</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="checks" aria-labelledby="diagnostics-title">
+        <div class="view-head"><h2 id="diagnostics-title">Checks</h2></div>
+        <div class="diagnostic-tools">
+          <label for="check-search" class="label">Find</label>
+          <input id="check-search" type="search" placeholder="Name, state or dependency" autocomplete="off" maxlength="120">
+          <label for="state-filter" class="label">State</label>
+          <select id="state-filter"><option value="all">All</option><option value="attention">Needs attention</option><option value="online">Online</option><option value="offline">Offline</option><option value="unreachable">Unreachable</option><option value="stale">Stale</option><option value="untested">Untested</option><option value="failed">Failed</option><option value="disabled">Disabled</option><option value="stopped">Stopped</option><option value="unknown">Unknown</option></select>
+        </div>
+        <div id="diagnostic-content" class="diagnostic-list"><p class="empty-state">Waiting for checks.</p></div>
+        <details class="state-guide"><summary>What the states mean</summary><dl id="state-guide"></dl></details>
+      </section>
+
+      <section class="view" id="activity" aria-labelledby="activity-title">
+        <div class="view-head"><h2 id="activity-title">Activity</h2><p class="label" id="event-count">No events yet</p></div>
+        <h3 class="label sub">Tasks run from this page</h3>
+        <ol id="task-log" class="event-list"><li class="empty-state">No tasks run from this page yet.</li></ol>
+        <h3 class="label sub">Check changes</h3>
+        <ol id="event-list" class="event-list"><li class="empty-state">The timeline appears after the first observation.</li></ol>
+      </section>
+
+      <footer><div class="wrap"><span class="label">Pablo Tamayo</span></div></footer>
+    </main>
+  </div>
+  <p id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+  <noscript><p class="noscript">JavaScript is required for live monitoring. The <a href="./api/v1/status">JSON snapshot</a> is readable without it.</p></noscript>
+</body>
+</html>
