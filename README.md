@@ -1,6 +1,6 @@
 # HomeLab Dashboard
 
-[![Public checks](https://github.com/ItsN3M3515/homelab-dashboard/actions/workflows/public-checks.yml/badge.svg?branch=project)](https://github.com/ItsN3M3515/homelab-dashboard/actions/workflows/public-checks.yml)
+[![Public checks](https://github.com/ItsN3M3515/homelab-dashboard/workflows/Public%20checks/badge.svg)](https://github.com/ItsN3M3515/homelab-dashboard/actions/workflows/public-checks.yml)
 
 [Open the dashboard](https://itsn3m3515.github.io/homelab-dashboard/) · [Wiki](https://github.com/ItsN3M3515/homelab-dashboard/wiki) · [Releases](https://github.com/ItsN3M3515/homelab-dashboard/releases)
 
