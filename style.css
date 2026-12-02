@@ -1,0 +1,770 @@
+/* Ark dashboard. Follows the home-lab web design rules (vault 03-projects/web-design-rules.md)
+   and this site's own rules in docs/DESIGN.md. Built from the web template: charcoal paper,
+   green = on, amber = a problem, no accent colour. Nothing here is fetched from outside Ark
+   (the page's CSP allows only 'self'), so the fonts are the system's own. */
+:root {
+  --bg: #111416;        /* charcoal page */
+  --surface: #171b1d;   /* one level up, never nest further */
+  --raised: #1d2225;    /* hover state of a clickable surface */
+  --line: #2b3235;      /* hairlines and drawings at rest */
+  --ink: #e6ebea;       /* main text, drawings you are touching, the main button */
+  --muted: #8e9a99;     /* labels */
+  --sage: #b8d7a9;      /* "on" light only */
+  --amber: #f0b45a;     /* problem */
+  --red: #ef6b5e;       /* broken / destructive */
+  --on-ink: #111;       /* text on an ink fill: the main button, the skip link */
+  --ink-hover: #fff;    /* an ink fill under the pointer */
+  --ink-edge: #7d8786;  /* the main button's paper-tab edge */
+  --side: color-mix(in srgb, #000 28%, var(--bg));   /* the sidebar strip */
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); min-height: 100vh; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+a { color: var(--ink); text-underline-offset: 4px; text-decoration-color: var(--muted); }
+a:hover { text-decoration-color: var(--ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link { position: absolute; left: 16px; top: -48px; z-index: 10; padding: 8px 12px; background: var(--ink); color: var(--on-ink); border-radius: 4px; }
+.skip-link:focus { top: 12px; }
+.l-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Labels: small monospace capitals, like markings on hardware */
+.label { font: 600 12px/1.2 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.problem { color: var(--amber); }
+.note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.note.problem { color: var(--amber); }
+.empty-state { color: var(--muted); font-size: 14px; }
+
+/* ---- Shell: a sidebar of sections, one section shown at a time. The sidebar is a darker
+   strip, not a box; the active section is marked in ink with a short bar. ---- */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh;
+  background: linear-gradient(to right, var(--side) 232px, transparent 232px); }
+.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 28px; padding: 24px 16px;
+  background: var(--side); }
+.brand { display: flex; flex-direction: column; gap: 8px; padding: 0 10px; }
+.mark { font: 700 17px var(--mono); letter-spacing: .06em; }
+.age { transition: color .4s var(--ease); }
+.age.stale { color: var(--amber); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-link { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; padding: 8px 10px;
+  border-radius: 4px; color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 500;
+  transition: color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease); }
+.nav-link:hover { color: var(--ink); background: var(--surface); transform: scale(1.03); }
+.nav-link:active { transform: translateY(1px); }
+.nav-link[aria-current="page"] { color: var(--ink); background: var(--surface); }
+.nav-link[aria-current="page"]::before { content: ""; position: absolute; left: -16px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--ink); }
+.nav-mark { display: inline-flex; align-items: center; }
+.nav-count { font: 600 11px/1 var(--sans); color: var(--muted); }
+.nav-count.problem { color: var(--amber); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 10px; }
+
+main { min-width: 0; padding: 32px clamp(16px, 3vw, 40px) 0; outline: none; }
+.view { max-width: 1280px; scroll-margin-top: 140px; }
+.view-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 20px; }
+#overview .view-head { align-items: flex-start; margin-bottom: clamp(24px, 3vw, 36px); }
+.view-head h1, .view-head h2 { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.01em; }
+.view-head p { font-size: 15px; color: var(--muted); }
+.view-head p b { color: var(--ink); font-weight: 600; }
+.view-head p b.problem { color: var(--amber); }
+.notice { max-width: 1280px; margin-bottom: 20px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); border-radius: 4px;
+  color: var(--amber); background: color-mix(in srgb, var(--amber) 6%, var(--surface)); font-size: 14px; }
+.notice.asleep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; color: var(--ink);
+  border-color: var(--line); background: var(--surface); }
+.notice.asleep .btn { text-decoration: none; display: inline-block; }
+.notice.asleep .btn[hidden] { display: none; }
+.pair-wake { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+.pair-wake .note { margin-top: 0; flex: 1 1 220px; }
+.sub { display: block; margin: 8px 0 8px; }
+.sub + .event-list { margin-bottom: 28px; }
+footer { padding: 64px 0 32px; }
+footer .wrap { max-width: none; margin: 0; padding: 0; }
+
+/* ---- Machines. Hover: the card grows and its drawing inks in. Click (or Details): it turns
+   over like paper to its entry. Cards share a height within each row. ---- */
+.machines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: clamp(18px, 2vw, 28px); }
+.machine { display: grid; position: relative; perspective: 1200px; cursor: pointer; border-radius: 4px; transition: transform .3s var(--ease); }
+.machine:hover { transform: scale(1.03); z-index: 1; }
+.machine:active { transform: scale(1.01); }
+.flip { display: grid; transform-style: preserve-3d; transition: transform .8s var(--ease); }
+.machine[data-open="true"] .flip { transform: rotateY(180deg); }
+.face { grid-area: 1 / 1; padding: clamp(20px, 2vw, 28px); display: flex; flex-direction: column; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transition: background .25s var(--ease), border-color .25s var(--ease); }
+.back { position: absolute; inset: 0; overflow: hidden; transform: rotateY(180deg); }
+.machine[data-open="true"] .back { position: relative; }
+.machine:hover .face { background: var(--raised); border-color: var(--muted); }
+.front { position: relative; overflow: hidden; }
+
+.card-top { display: flex; align-items: center; gap: 14px; }
+.card-name { min-width: 0; }
+.icon { position: relative; flex: none; width: 52px; height: 52px; }
+.icon svg { width: 52px; height: 52px; overflow: visible; stroke: var(--muted); fill: none; stroke-width: 1.5; transition: stroke .25s var(--ease); }
+.machine:hover .icon svg { stroke: var(--ink); }
+.machine h3 { font-size: 19px; font-weight: 700; line-height: 1.2; }
+.state { margin-top: 4px; display: flex; align-items: center; gap: 10px; min-height: 20px; }
+.signal { display: inline-flex; }
+.machine[data-state="warn"] .state-label, .machine[data-state="stale"] .state-label { color: var(--amber); }
+
+/* Actions: Copy (paper tab), the ssh:// link, and Details. All are clickable, so all grow. */
+.card-stats { margin-top: 18px; font: 500 14px/1.5 var(--sans); color: var(--ink); min-height: 1.5em; }
+.card-alert { margin-top: 4px; font-size: 13px; }
+.card-task { margin-top: 12px; }
+.card-task:empty { display: none; }
+.actions { margin-top: auto; padding-top: 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.more { margin-left: auto; display: inline-block; padding: 6px 2px; border: 0; background: none; color: var(--muted); cursor: pointer;
+  font: 500 13px var(--sans); text-decoration: none; transition: color .2s var(--ease), transform .2s var(--ease); }
+.machine:hover .more, .more:focus-visible { color: var(--ink); }
+.more:hover { transform: scale(1.06); }
+.more:active { transform: translateY(1px); }
+.mpanel { scroll-margin-top: 24px; }
+@media (max-width: 860px) { .mpanel { scroll-margin-top: 170px; } }   /* clear the sticky top bar */
+.mpanel:focus { outline: none; }
+.mpanel:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.ssh-link, .panel-link, .tool-link { display: inline-block; font: 500 13px var(--sans); color: var(--muted); transition: color .2s var(--ease), transform .2s var(--ease); }
+.ssh-link:hover, .panel-link:hover, .tool-link:hover { color: var(--ink); transform: scale(1.06); }
+.ssh-link:active, .panel-link:active, .tool-link:active { transform: translateY(1px); }
+.tool-link { margin-top: 16px; }
+.tool-link[aria-disabled="true"] { pointer-events: none; opacity: .5; }
+
+/* ---- State details. Each one only shows in its own state. ---- */
+/* Ark's drawing fills with its disk use */
+.level { fill: var(--muted); stroke: none; opacity: .28; transform-box: fill-box; transform-origin: bottom;
+  transform: scaleY(var(--fill, 0)); transition: transform 1.4s var(--ease) .3s, opacity .6s var(--ease); }
+.machine:is([data-state="off"], [data-state="unknown"], [data-state="stale"]) .level { opacity: .12; }
+
+/* on: a tiny activity light that flickers like a disk LED */
+.led { fill: var(--sage); stroke: none; opacity: 0; }
+.machine:is([data-state="on"], [data-state="warn"]) .led { animation: flicker 2.6s var(--ease) infinite; }
+.machine[data-state="warn"] .led { fill: var(--amber); }
+@keyframes flicker { 0%, 40%, 100% { opacity: .25; } 45% { opacity: 1; } 52% { opacity: .3; } 58% { opacity: 1; } 70% { opacity: .25; } }
+
+/* off as planned: "z"s drift up out of the drawing */
+.z, .q { position: absolute; font: 600 11px var(--sans); color: var(--muted); opacity: 0; pointer-events: none; }
+.z { left: 46px; top: 0; }
+.machine[data-state="off"] .z { animation: drift 4.5s var(--ease) infinite; animation-delay: var(--d); }
+@keyframes drift { 0% { opacity: 0; transform: translate(0, 6px); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(14px, -26px); } }
+
+/* unknown: dashed drawing, hollow light, question marks that appear and fade */
+.machine[data-state="unknown"] .icon svg { stroke-dasharray: 3 3; }
+.q { left: calc(var(--x) * .7); top: calc(var(--y) * .7); font-size: var(--s, 13px); }
+.machine[data-state="unknown"] .q { animation: wonder 3.6s var(--ease) infinite; animation-delay: var(--d); }
+@keyframes wonder { 0% { opacity: 0; transform: translateY(4px) rotate(0); } 25% { opacity: .9; }
+  50% { transform: translateY(-3px) rotate(-10deg); } 75% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px) rotate(6deg); } }
+
+/* not heard from: the drawing goes faint; the stopped clock sits by the label */
+.machine[data-state="stale"] .icon svg { opacity: .55; }
+.clock-wrap { display: inline-flex; }
+.clock-wrap svg { width: 16px; height: 16px; fill: none; stroke: var(--amber); stroke-width: 1.6; stroke-linecap: round; }
+
+/* syncing: two dots circle the drawing */
+.orbit { position: absolute; inset: -8px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .4s var(--ease); }
+.orbit i { position: absolute; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
+.orbit i:first-child { top: 0; } .orbit i:last-child { bottom: 0; }
+.machine[data-sync] .orbit { opacity: 1; animation: spin 3s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- Back of the card: the machine's entry ---- */
+.dex { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dex h4 { font-size: 18px; font-weight: 700; }
+.types { display: flex; gap: 6px; margin-left: auto; }
+.type { font: 500 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; }
+.facts { margin-top: 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; }
+.facts dt { font: 500 12px/1.6 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.facts dd { overflow-wrap: anywhere; }
+.bars { margin-top: 14px; display: grid; grid-template-columns: auto 1fr 3.5em; align-items: center; gap: 9px 10px; }
+.bar { position: relative; height: 8px; border: 1.5px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); background: var(--muted);
+  transform-origin: left; transform: scaleX(0); transition: transform 1s var(--ease) .5s; }
+.machine[data-open="true"] .bar i { transform: scaleX(1); }
+.bar.hot { border-color: var(--amber); } .bar.hot i { background: var(--amber); }
+.bar.unk { border-style: dashed; }
+.bars b { font: 600 13px var(--sans); text-align: right; }
+.bars b.warn { color: var(--amber); }
+.flavor { margin-top: 12px; color: var(--muted); font-size: 14px; }
+.said { margin-top: 6px; font-size: 14px; }
+
+/* ---- Lights ---- */
+.light { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none;
+  transition: background .5s var(--ease), box-shadow .5s var(--ease); }
+.light.on { background: var(--sage); }
+.light.off { background: var(--muted); animation: breathe 4s var(--ease) infinite; }
+.light.idle { background: none; border: 1.5px solid var(--muted); }
+.light.warn { background: var(--amber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 20%, transparent); }
+.light.bad { background: var(--red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 20%, transparent); }
+.light.unknown, .light.stale { background: none; border: 1.5px dashed var(--muted); }
+@keyframes breathe { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+
+/* ---- Drawings: Sync and Backups, then the services. Not clickable, so they do not grow. ---- */
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.figs.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.fig { display: flex; flex-direction: column; min-width: 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.fig-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fig-body { margin-top: 16px; }
+.fig-line { display: block; font-size: 18px; font-weight: 600; }
+.fig-line.problem { color: var(--amber); }
+.fig .state .fig-line { font-size: 16px; }
+
+.fig .checked { margin-top: auto; padding-top: 14px; }
+
+/* Overview tiles: a service, its state in one line, its main task. Not clickable as a whole. */
+.overview-tools { margin-top: clamp(48px, 6vw, 88px); }
+.overview-tools h2 { margin-bottom: 18px; font-size: 22px; line-height: 1.2; }
+.tiles { display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: clamp(18px, 2vw, 28px); }
+.tile { padding: clamp(20px, 2vw, 28px); }
+.tile .tile-line { display: block; margin-top: 12px; font-size: 18px; font-weight: 600; }
+.tile .note { margin-top: 6px; font-size: 14px; }
+.tile .task { margin-top: 16px; }
+.tile-link { margin-top: auto; padding-top: 18px; }
+
+/* Machine panels: graphs, disks, state, then the tasks */
+.panels { display: grid; gap: 14px; }
+.mpanel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.mpanel-head h3 { font-size: 20px; font-weight: 700; }
+.mpanel-meta { margin-left: auto; letter-spacing: .06em; }
+.graphs { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px 24px; }
+.graph-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.graph-value { font: 700 18px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.graph-head.reading .graph-value { font-size: 14px; color: var(--muted); }
+.graph.hot .graph-value { color: var(--amber); }
+.plot { position: relative; display: block; margin-top: 8px; height: 56px; cursor: crosshair; }
+.plot svg { display: block; width: 100%; height: 56px; overflow: visible; }
+.plot .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; fill: none; }
+.plot .line { stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-linejoin: round; }
+.plot .area { fill: var(--muted); opacity: .08; stroke: none; }
+.graph.hot .plot .line { stroke: var(--amber); }
+.graph.hot .plot .area { fill: var(--amber); }
+.cursor { position: absolute; top: 0; bottom: 0; left: var(--x); width: 1px; background: var(--ink); pointer-events: none; }
+.graph-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; }
+.mpanel-cols { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px 32px; }
+.mpanel-col > .label { display: block; margin-bottom: 8px; }
+.bars.disks { margin-top: 0; grid-template-columns: minmax(4em, auto) 1fr 3.5em auto; }
+.bars.disks .bar i, .machine .bar i { transform: scaleX(1); }
+.machine[data-open="false"] .bar i { transform: scaleX(0); }
+.disk-free { font: 500 12px var(--sans); color: var(--muted); }
+.panel-line { margin-top: 6px; font-size: 14px; }
+.panel-line:first-of-type { margin-top: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--sans); color: var(--muted); }
+.chip .light { width: 8px; height: 8px; }
+
+/* Tasks: a button, the reason it cannot run yet, the result in place. Groups are separated by
+   a hairline, never boxed, so nothing becomes a card inside a card. */
+.task-groups { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px 28px; }
+.fig-body > .task-group { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.task-group > .label { display: block; margin-bottom: 10px; }
+.task-list { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+/* Buttons share a row; one with a note, a question or a result takes its own line. */
+.task-list > .task:has(.task-note, .task-result, .control-warning, .progress) { flex-basis: 100%; }
+.task { min-width: 0; }
+.task-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.task-note { font-size: 13px; color: var(--muted); }
+.task button:disabled[data-reason="setup"] { border-style: dashed; }
+.task.compact button.btn { font: 600 12px var(--sans); padding: 7px 12px; }
+.task.asking .control-warning { font-size: 13px; }
+.task.asking .control-actions { margin-top: 8px; gap: 10px; }
+.task.asking button.btn { font-size: 13px; padding: 8px 12px; }
+.task-result { margin-top: 6px; font-size: 13px; }
+.task-detail { list-style: none; padding: 0; margin-top: 4px; font: 12px/1.5 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.progress { display: block; position: relative; height: 2px; margin-top: 8px; overflow: hidden; background: var(--line); border-radius: 1px; }
+.progress::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; background: var(--ink); animation: slide 1.4s var(--ease) infinite; }
+@keyframes slide { from { left: -30%; } to { left: 100%; } }
+button.btn.working { cursor: progress; }
+
+/* Tailscale peers, Forgejo commits */
+.peers, .commits { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 7px; }
+.peer, .commit { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.peer-name, .commit span:not(.label) { overflow-wrap: anywhere; }
+.repo + .repo { margin-top: 16px; }
+.sha { font: 12px var(--mono); color: var(--muted); }
+
+/* Sync: Powerstation <- Ark -> Laptop. Ark is the hub; each wire carries dots while syncing. */
+.chain { display: flex; align-items: center; margin-top: 20px; }
+.node { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 10px; min-width: 92px;
+  border: 1.5px solid var(--line); border-radius: 6px; }
+.node[data-state="on"] { border-color: color-mix(in srgb, var(--sage) 35%, var(--line)); }
+.node[data-state="warn"] { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); }
+.node[data-state="unknown"], .node[data-state="stale"] { border-style: dashed; }
+.wire { position: relative; flex: 1; min-width: 24px; height: 0; border-top: 1.5px dashed var(--line); container-type: inline-size; }
+.wire[data-live="true"] { border-top-color: var(--muted); }
+.wire[data-dir="left"] { transform: scaleX(-1); }
+.wire i { position: absolute; left: -2px; top: -3.5px; width: 5px; height: 5px; border-radius: 50%; background: var(--sage); opacity: 0; }
+.chain[data-sync] .wire[data-live="true"] i { animation: travel 1.8s linear infinite; }
+.chain[data-sync] .wire[data-live="true"] i:last-child { animation-delay: .9s; }
+@keyframes travel { 0% { opacity: 0; transform: translateX(0); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(100cqw); } }
+.folders, .services { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 8px; }
+.folder { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; font-size: 14px; }
+.folder-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.folder-name { overflow-wrap: anywhere; }
+.folder-size { font: 500 12px var(--sans); color: var(--muted); text-align: right; min-width: 6ch; }
+.folder-state.problem { color: var(--amber); }
+
+/* Backups: one row per job, the last three nights as ticks */
+.job + .job { margin-top: 20px; }
+.job-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nights { list-style: none; padding: 0; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 10px; }
+.night { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tick { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 4px;
+  font: 700 15px var(--sans); color: var(--muted); }
+.night[data-mark="done"] .tick { border-color: color-mix(in srgb, var(--sage) 55%, var(--line)); color: var(--sage); }
+.night[data-mark="late"] .tick { border-color: var(--amber); color: var(--amber); }
+.night[data-mark="failed"] .tick { border-color: var(--red); color: var(--red); }
+.night[data-mark="unknown"] .tick { border-style: dashed; }
+.night[data-mark="pending"] .tick { border-style: dotted; }
+
+/* Services and Ark's load */
+.service { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat strong { display: block; margin-top: 6px; font: 700 26px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.stat.warn strong { color: var(--amber); }
+.badge { font: 500 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; white-space: nowrap; }
+.badge[data-state="online"] { color: var(--sage); border-color: color-mix(in srgb, var(--sage) 40%, var(--line)); }
+.badge:is([data-state="failed"], [data-state="unreachable"], [data-state="stale"]) { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); }
+.badge[data-state="unknown"], .badge[data-state="untested"] { border-style: dashed; }
+.data-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; font-size: 14px; }
+.data-list dt { color: var(--muted); }
+.data-list dd { overflow-wrap: anywhere; }
+
+/* Controls (owner mode only) */
+.control-box { margin-top: 16px; }
+.control-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.control-warning { font-size: 14px; color: var(--amber); }
+.control-status { font-size: 13px; color: var(--muted); margin-top: 10px; overflow-wrap: anywhere; }
+.control-box > .control-status:first-child { margin-top: 0; }
+
+/* ---- Buttons: raised paper tabs. Hover grows a little, press pushes the tab flat.
+   The main button is light ink (no accent colour); red only for destructive. ---- */
+button.btn, a.btn { --edge: var(--line); position: relative; font: 600 14px var(--sans); padding: 10px 18px;
+  border-radius: 4px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  box-shadow: 0 4px 0 var(--edge); margin-bottom: 4px;
+  transition: transform .15s var(--ease), box-shadow .15s var(--ease), border-color .2s var(--ease), background .2s var(--ease); }
+button.btn:hover:not(:disabled), a.btn:hover { border-color: var(--muted); background: var(--raised); transform: scale(1.04); }
+button.btn:active:not(:disabled), a.btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--edge); }
+button.btn:disabled { cursor: default; transform: translateY(4px); box-shadow: 0 0 0 var(--edge); color: var(--muted); }
+button.btn.small, a.btn.small { font: 600 12px var(--sans); padding: 7px 12px; }
+button.primary { --edge: var(--ink-edge); background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+button.primary:hover:not(:disabled) { background: var(--ink-hover); border-color: var(--ink-hover); }
+button.danger { --edge: color-mix(in srgb, var(--red) 35%, var(--bg)); color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, var(--line)); }
+button.danger:hover:not(:disabled) { border-color: var(--red); }
+
+/* ---- Checks: every check, searchable ---- */
+.diagnostic-tools { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.diagnostic-tools input, .diagnostic-tools select { font: 14px var(--sans); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; min-height: 38px; }
+.diagnostic-tools input { flex: 1; min-width: 180px; }
+.diagnostic-tools input:hover, .diagnostic-tools select:hover { border-color: var(--muted); }
+.diagnostic-list { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.diagnostic-list:not(:has(.diagnostic)) { background: none; border: 0; }
+.diagnostic + .diagnostic { border-top: 1px solid var(--line); }
+.diagnostic > summary { display: grid; grid-template-columns: 1fr auto auto auto auto; gap: 14px; align-items: center; padding: 12px 16px;
+  cursor: pointer; list-style: none; transition: background .2s var(--ease); }
+.diagnostic > summary::-webkit-details-marker { display: none; }
+.diagnostic > summary::after { content: ''; width: 6px; height: 6px; margin: -3px 2px 0; color: var(--muted);
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.diagnostic[open] > summary::after { transform: rotate(225deg); margin-top: 3px; }
+.diagnostic > summary:hover::after { color: var(--ink); }
+.diagnostic > summary:hover { background: var(--raised); }
+.diagnostic-name { font-weight: 600; overflow-wrap: anywhere; }
+.diagnostic-body { padding: 4px 16px 18px; font-size: 14px; border-top: 1px solid var(--line); }
+.diagnostic-body > p:first-child { margin-top: 12px; }
+.diagnostic-body h4 { margin-top: 16px; }
+.dependency-links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.check-link { font: 500 13px var(--sans); color: var(--muted); }
+.check-link:hover { color: var(--ink); }
+.data-group { margin-top: 8px; padding-left: 12px; border-left: 1px solid var(--line); }
+.data-group > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.state-guide { margin-top: 16px; font-size: 14px; }
+.state-guide summary { cursor: pointer; color: var(--muted); }
+.state-guide dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 10px; }
+.state-guide dt { font-weight: 600; }
+.state-guide dd { color: var(--muted); }
+
+/* ---- Activity ---- */
+.event-list { list-style: none; padding: 0; display: grid; gap: 2px; }
+.event { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.event .light { transform: translateY(1px); }
+.event-message { font-size: 14px; }
+.event-meta { margin-top: 4px; }
+.event-meta:not(.label) { font-size: 14px; color: var(--muted); }
+.event-meta.problem { color: var(--amber); }
+.noscript { padding: 16px; color: var(--amber); }
+
+/* Narrow screens: the sidebar becomes a bar on top; its sections scroll sideways inside it. */
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); background: none; }
+  #mode-label { display: none; }
+  .side { position: sticky; z-index: 5; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; }
+  .brand { flex-direction: row; align-items: baseline; gap: 12px; padding: 0; margin-right: auto; }
+  .side-foot { order: 2; margin: 0; flex-direction: row; align-items: center; padding: 0; }
+  .nav { order: 3; flex: 1 0 100%; flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
+  .nav-link { flex: none; min-height: 36px; padding: 6px 12px; font-size: 14px; }
+  .nav-link:hover { transform: none; }
+  .nav-link[aria-current="page"]::before { left: 12px; right: 12px; top: auto; bottom: 0; width: auto; height: 2px; border-radius: 1px; }
+  main { padding-top: 20px; }
+}
+@media (max-width: 600px) {
+  .mpanel-meta { margin-left: 0; flex-basis: 100%; }
+  .diagnostic-tools { display: grid; grid-template-columns: auto 1fr; }
+  .diagnostic-tools input { min-width: 0; }
+  .types { margin-left: 0; }
+  .diagnostic > summary { grid-template-columns: 1fr auto auto; }
+  .diagnostic-kind, .diagnostic-age { display: none; }
+  .node { min-width: 0; padding: 10px 6px; }
+  .node .label { font-size: 11px; letter-spacing: .06em; }
+  .stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat strong { font-size: 20px; }
+}
+/* Touch screens: every control is at least 44px to the finger (KR-3); the look stays the same. */
+@media (pointer: coarse) {
+  button.btn.small, a.btn.small { min-height: 44px; }
+  a.btn.small { display: inline-flex; align-items: center; }
+  .nav-link { min-height: 44px; }
+  details.overview-attention summary { min-height: 44px; }
+  .more, .ssh-link, .panel-link, .tool-link, .check-link { position: relative; }
+  .more::after, .ssh-link::after, .panel-link::after, .tool-link::after, .check-link::after {
+    content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; translate: 0 -50%; }
+}
+
+/* Other sites: plain links under the sections, marked as leaving the dashboard */
+.sites { margin-top: 18px; padding-top: 14px; }
+.sites-title { display: block; padding: 0 10px 6px; }
+.site-link { display: flex; justify-content: space-between; align-items: center; }
+.site-arrow { color: var(--muted); font-size: 13px; }
+.site-link:hover .site-arrow { color: var(--ink); }
+@media (max-width: 860px) { .sites { margin-top: 0; padding-top: 0; } .sites-title { display: none; } }
+
+/* ---- Exploded view on a card's back (template rule 6): the machine's own parts, flat lines
+   that tilt and pull apart once the card has turned. Layout comes from PARTS in state.js. */
+.split { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.split .bars { flex: 1; min-width: 0; margin-top: 0; }
+.back .scene { display: grid; place-items: center; width: 120px; height: 120px; flex: none; padding-top: 16px; perspective: 900px; }
+.stage { position: relative; transform-style: preserve-3d; transition: transform 1.1s var(--ease); }
+.parts { width: 96px; height: 68px; }
+.parts .shape { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h);
+  border: 1.5px solid var(--muted); border-radius: 4px; background: var(--surface);
+  transition: transform 1.1s var(--ease), border-color .25s var(--ease), background .25s var(--ease); }
+.parts .case { border-radius: 8px; }
+.parts .round { border-radius: 50%; }
+.parts .shape.hot { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.machine:is([data-state="off"], [data-state="unknown"], [data-state="stale"]) .parts .shape { border-style: dashed; border-color: var(--line); }
+.machine .parts, .machine .parts .shape { transition-delay: .35s; }
+.machine[data-open="true"] .parts { transform: rotateX(56deg) rotateZ(-38deg); }
+.machine[data-open="true"] .parts .shape { transform: translateZ(var(--z, 0px)); }
+.split + .flavor { margin-top: 14px; }
+.back .said:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* a part that needs you keeps floating a little above the rest */
+  .machine[data-open="true"] .parts .shape.hot { animation: hover-part 2.4s var(--ease) 1.5s infinite alternate; }
+  /* the whole model turns slowly while the back is up */
+  .machine[data-open="true"] .back .scene .stage { animation: turn-model 9s ease-in-out 1.6s infinite alternate; }
+}
+@keyframes hover-part { from { translate: 0 0 0; } to { translate: 0 0 10px; } }
+@keyframes turn-model { from { rotate: z 0deg; } to { rotate: z 16deg; } }
+@media (max-width: 420px) { .split { gap: 10px; } .back .scene { width: 104px; } }
+
+/* ---- Sync chain in 3D: a click tilts the three machines onto a table and lifts the one that
+   needs you; the green dots keep travelling along the wires. */
+.chain { cursor: pointer; perspective: 900px; transform-style: preserve-3d; }
+.chain .node, .chain .wire { transition: transform 1s var(--ease), box-shadow 1s var(--ease); }
+.chain[data-open="true"] { transform-style: preserve-3d; }
+.chain[data-open="true"] .node { transform: rotateX(48deg) translateZ(8px); box-shadow: 0 14px 0 -6px color-mix(in srgb, var(--ink) 8%, transparent); }
+.chain[data-open="true"] .node:is([data-state="warn"], [data-state="unknown"], [data-state="stale"], [data-state="off"]) { transform: rotateX(48deg) translateZ(30px); }
+.chain[data-open="true"] .node[data-state="warn"] { box-shadow: 0 26px 0 -10px color-mix(in srgb, var(--amber) 22%, transparent); }
+.chain[data-open="true"] .wire { transform: rotateX(48deg); }
+.chain[data-open="true"] .wire[data-dir="left"] { transform: rotateX(48deg) scaleX(-1); }
+
+/* ---- Entering a section: it rises into place and its lights come on one after another
+   (app.js sets data-enter for a moment, so a refresh never replays it). */
+@media (prefers-reduced-motion: no-preference) {
+  .view[data-enter] { animation: rise .55s var(--ease) both; }
+  .view[data-enter] :is(.folder, .night) { animation: rise .5s var(--ease) both; animation-delay: calc(.15s + var(--i, 0) * 70ms); }
+  .view[data-enter] .folder .light { animation: light-up .6s var(--ease) both; animation-delay: calc(.3s + var(--i, 0) * 90ms); }
+  .view[data-enter] .night .tick { animation: drop-in .5s var(--ease) both; animation-delay: calc(.25s + var(--i, 0) * 110ms); }
+  .view[data-enter] .chain .node { animation: rise .6s var(--ease) both; }
+  .view[data-enter] .chain .node:nth-child(3) { animation-delay: .12s; }
+  .view[data-enter] .chain .node:nth-child(5) { animation-delay: .24s; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes light-up { 0% { opacity: .15; scale: .4; } 60% { opacity: 1; scale: 1.5; } 100% { opacity: 1; scale: 1; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-10px) rotateX(70deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .machine[data-state="off"] .z:first-of-type, .machine[data-state="unknown"] .q:first-of-type { opacity: .9; }
+  .chain[data-sync] .wire[data-live="true"] i:first-child { opacity: 1; left: calc(50% - 2.5px); }
+  .machine[data-sync] .orbit { opacity: 1; }
+  .progress::after { left: 0; width: 100%; opacity: .5; }
+}
+
+/* ==== Lighting (v2 from the web template, 2026-11-27) ===================================
+   The room is dark. One white light, the desk lamp, hovers above the page and follows the
+   pointer (full) or stays fixed at the top-left (lite). Things under it get a little
+   brighter, cast short hard shadows away from it, and edges facing it get a thin shine.
+   Only the status lights emit colour. <html data-light="full|lite|off"> is set by light.js;
+   off = none of this applies. Every number is a token below. ==== */
+@property --l-surf { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --l-edge { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --l-h    { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-grow { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --l-turn { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-open { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --l-sweep { syntax: "<percentage>"; inherits: false; initial-value: -50%; }
+
+html:is([data-light="full"], [data-light="lite"]) {
+  --l-shade: #040506; --l-lamp-height: 420; --l-slope-max: 1.5; --l-lamp-trail: 90;
+  --l-lamp-page: 600px; --l-lamp-page-a: .05; --l-lamp-card: 300px; --l-lamp-card-a: .07;
+  --l-spec-r: 160px; --l-spec: .30; --l-near-r: 180; --l-ink-near: #fff; --l-ink-far: #d9e0df;
+  --l-h-card: 3; --l-h-raised: 4.5; --l-h-text: 1; --l-h-line: .7;
+  --l-soft-k: 3; --l-soft-blur: 24px; --l-soft-a: .45; --l-contact-blur: 3px; --l-contact-a: .7;
+  --l-reach: 8px; --l-core: 2px; --l-core-a: 80%; --l-ring-a: 35%; --l-text-core-a: 40%;
+  --l-wash: .22; --l-wash-r: 240px; --l-tint: 40%;
+  --l-part-k: .5; --l-part-a: .6; --l-layer-light: 7%; --l-layer-dark: 30%; --l-under: 40%;
+  --l-flip-dim: .45; --l-streak: 8px; --l-streak-a: 45%; --l-emboss: .5; --l-bleed-a: 30%;
+  --l-bleed-on: color-mix(in srgb, var(--sage) var(--l-bleed-a), transparent);
+  --l-bleed-warn: color-mix(in srgb, var(--amber) var(--l-bleed-a), transparent);
+  --l-c: var(--amber);
+  --l-sweep-a: .09; --l-sweep-w: 14%;
+  /* the fixed lamp (lite, reduced motion, or before the script runs): top-left */
+  --lx: 20vw; --ly: -15vh;
+  --mx: 18%; --my: -40px; --sx: .45; --sy: .75; --near: .2; --out: 1;
+
+  /* The lamp's pool on the page */
+  body::before { content: ""; position: fixed; z-index: -1; left: 0; top: 0; pointer-events: none;
+    width: calc(var(--l-lamp-page) * 2); height: calc(var(--l-lamp-page) * 2);
+    margin: calc(var(--l-lamp-page) * -1) 0 0 calc(var(--l-lamp-page) * -1);
+    translate: var(--lx) var(--ly);
+    background: radial-gradient(closest-side,
+      rgb(255 255 255 / var(--l-lamp-page-a)), rgb(255 255 255 / calc(var(--l-lamp-page-a) * .5)) 25%,
+      rgb(255 255 255 / calc(var(--l-lamp-page-a) * .2)) 50%, rgb(255 255 255 / calc(var(--l-lamp-page-a) * .07)) 75%, transparent); }
+
+  /* Surfaces: the lamp's spot, and a 1px shine on the edge facing the lamp (only while the lamp is outside) */
+  .machine .face, .fig, button.btn { --l-surf: var(--surface); --l-edge: var(--line); border-color: transparent; }
+  .machine .face, .fig::after, button.btn {
+    background:
+      linear-gradient(100deg, transparent calc(var(--l-sweep) - var(--l-sweep-w)),
+        rgb(255 255 255 / var(--l-sweep-a)) var(--l-sweep), transparent calc(var(--l-sweep) + var(--l-sweep-w))) padding-box,
+      radial-gradient(var(--l-lamp-card) circle at var(--mx) var(--my),
+        rgb(255 255 255 / var(--l-lamp-card-a)), rgb(255 255 255 / calc(var(--l-lamp-card-a) * .5)) 25%,
+        rgb(255 255 255 / calc(var(--l-lamp-card-a) * .2)) 50%, rgb(255 255 255 / calc(var(--l-lamp-card-a) * .07)) 75%, transparent) padding-box,
+      linear-gradient(var(--l-surf), var(--l-surf)) padding-box,
+      radial-gradient(var(--l-spec-r) circle at var(--mx) var(--my),
+        rgb(255 255 255 / calc(var(--l-spec) * var(--out))), rgb(255 255 255 / calc(var(--l-spec) * var(--out) * .5)) 25%,
+        rgb(255 255 255 / calc(var(--l-spec) * var(--out) * .2)) 50%, rgb(255 255 255 / calc(var(--l-spec) * var(--out) * .07)) 75%, transparent) border-box
+      var(--l-edge);
+    background-origin: border-box; }
+  .machine .face { transition: --l-surf .25s var(--ease), --l-edge .25s var(--ease); }
+  /* A drawing's paper is its own layer (::after) with the soft shadow (::before) under it */
+  .figs { isolation: isolate; }
+  .fig { --l-h: var(--l-h-card); position: relative; background: none; }
+  .fig::before, .fig::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
+  .fig::after { z-index: -1; border: 1px solid transparent; --l-surf: inherit; --l-edge: inherit; }
+  button.btn { --l-h: 4;  /* the tab's own thickness: matches the 4px it sinks when pressed */
+    transition: transform .15s var(--ease), --l-h .15s var(--ease), --l-surf .2s var(--ease), --l-edge .2s var(--ease); }
+  .machine:hover .face, button.btn:hover:not(:disabled) { --l-surf: var(--raised); --l-edge: var(--muted); }
+  button.primary { --l-surf: var(--ink); --l-edge: var(--ink); }
+  button.primary:hover:not(:disabled) { --l-surf: var(--ink-hover); --l-edge: var(--ink-hover); }
+  button.danger { --l-edge: color-mix(in srgb, var(--red) 45%, var(--line)); }
+  button.danger:hover:not(:disabled) { --l-edge: var(--red); }
+  button.btn:active:not(:disabled), button.btn:disabled { --l-h: 0; }
+
+  /* Cast shadows: a hard flat one, a soft one further out, and a tight contact edge */
+  .fig::after { box-shadow: 0 0 var(--l-contact-blur) rgb(4 5 6 / var(--l-contact-a)),
+    calc(var(--sx) * var(--l-h) * 1px) calc(var(--sy) * var(--l-h) * 1px) 0 var(--l-shade); }
+  .fig::before { z-index: -2; background: rgb(0 0 0 / var(--l-soft-a)); box-shadow: 0 0 var(--l-soft-blur) rgb(0 0 0 / var(--l-soft-a));
+    translate: calc(var(--sx) * var(--l-h) * var(--l-soft-k) * 1px) calc(var(--sy) * var(--l-h) * var(--l-soft-k) * 1px); }
+  button.btn, button.btn:active:not(:disabled), button.btn:disabled { box-shadow:
+    0 calc(var(--l-h) * 1px) 0 var(--edge),
+    calc(var(--sx) * var(--l-h) * 1px) calc((1 + var(--sy)) * var(--l-h) * 1px) 0 var(--l-shade); }
+
+  /* Machine cards: the 3D lives in the flip's transform; the shadows are flat layers behind
+     every card that narrow and grow with it. */
+  .machines { isolation: isolate; }
+  .machine { perspective: none; --l-h: var(--l-h-card);
+    box-shadow: 0 0 var(--l-contact-blur) rgb(4 5 6 / calc(var(--l-contact-a) * max(0, 1 - (var(--l-grow) - 1) * 100) * (1 - sin(var(--l-turn) * 180deg))));
+    transition: --l-h .3s var(--ease), --l-grow .3s var(--ease), --l-turn .8s var(--ease); }
+  .machine:hover { transform: none; z-index: auto; --l-h: var(--l-h-raised); --l-grow: 1.03; }
+  .machine:active { transform: none; --l-grow: 1.01; }
+  .machine[data-open="true"] { --l-turn: 1; }
+  .machine .flip { transform: perspective(1200px) rotateY(0deg); scale: 1; transition: transform .8s var(--ease), scale .3s var(--ease); }
+  .machine:hover .flip { scale: 1.03; z-index: 1; }
+  .machine:active .flip { scale: 1.01; }
+  .machine[data-open="true"] .flip { transform: perspective(1200px) rotateY(180deg); }
+  .machine::before, .machine::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    scale: calc(var(--l-grow) * max(cos(var(--l-turn) * 180deg), -1 * cos(var(--l-turn) * 180deg))) var(--l-grow); }
+  .machine::before { background: var(--l-shade); translate: calc(var(--sx) * var(--l-h) * 1px) calc(var(--sy) * var(--l-h) * 1px); }
+  .machine::after { background: rgb(0 0 0 / var(--l-soft-a)); box-shadow: 0 0 var(--l-soft-blur) rgb(0 0 0 / var(--l-soft-a));
+    translate: calc(var(--sx) * var(--l-h) * var(--l-soft-k) * 1px) calc(var(--sy) * var(--l-h) * var(--l-soft-k) * 1px); }
+
+  /* Main text: a little brighter near the lamp, with a short hard shadow. No glow. */
+  .mark, .view-head h1, .view-head p b:not(.problem), .machine h3, .dex h4, .bars b:not(.warn), .stat:not(.warn) strong, .fig-line:not(.problem) {
+    color: color-mix(in srgb, var(--l-ink-near) calc(var(--near) * 100%), var(--l-ink-far));
+    text-shadow: calc(var(--sx) * var(--l-h-text) * 1px) calc(var(--sy) * var(--l-h-text) * 1px) 0 var(--l-shade); }
+  .icon svg { filter: var(--l-lit,) drop-shadow(calc(var(--sx) * var(--l-h-line) * 1px) calc(var(--sy) * var(--l-h-line) * 1px) 0 var(--l-shade)); }
+
+  /* ---- Emitters: status lights only (sage = on, amber = problem) ---- */
+  .machine[data-state="on"], .light.on, .led, .night[data-mark="done"] { --l-c: var(--sage); }
+  .machine[data-state="warn"], .light.warn, .bar.hot { --l-c: var(--amber); }
+  .light.bad, .night[data-mark="failed"] { --l-c: var(--red); }
+  .light.on, .bar.hot {
+    box-shadow: 0 0 var(--l-core) color-mix(in srgb, var(--l-c) var(--l-core-a), transparent),
+                0 0 var(--l-reach) color-mix(in srgb, var(--l-c) var(--l-ring-a), transparent); }
+  .light.warn {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 20%, transparent),
+                0 0 var(--l-core) color-mix(in srgb, var(--l-c) var(--l-core-a), transparent),
+                0 0 var(--l-reach) color-mix(in srgb, var(--l-c) var(--l-ring-a), transparent); }
+  .problem, .bars b.warn, .stat.warn strong, .age.stale, .machine:is([data-state="warn"], [data-state="stale"]) .state-label {
+    text-shadow: 0 0 var(--l-core) color-mix(in srgb, var(--amber) var(--l-text-core-a), transparent),
+                 0 0 var(--l-reach) color-mix(in srgb, var(--amber) var(--l-ring-a), transparent); }
+  .machine:is([data-state="on"], [data-state="warn"]) .led {
+    filter: drop-shadow(0 0 var(--l-core) color-mix(in srgb, var(--l-c) var(--l-core-a), transparent))
+            drop-shadow(0 0 calc(var(--l-reach) / 2) color-mix(in srgb, var(--l-c) var(--l-ring-a), transparent)); }
+  .chain .wire i { box-shadow: 0 0 var(--l-core) color-mix(in srgb, var(--sage) var(--l-core-a), transparent); }
+
+  /* The wash: a status colour lighting its own card, cut off by the card's edge */
+  .machine .face { isolation: isolate; }
+  .machine .back { overflow: clip; }
+  .state .light { position: relative; }
+  .machine .state .light::before, .back .scene::before {
+    content: ""; position: absolute; left: 50%; top: 50%; z-index: -1; translate: -50% -50%;
+    width: calc(var(--l-wash-r) * 2); height: calc(var(--l-wash-r) * 2); border-radius: 50%; pointer-events: none;
+    opacity: 0; transition: opacity .5s var(--ease);
+    background: radial-gradient(closest-side,
+      color-mix(in srgb, var(--l-c) calc(var(--l-wash) * 100%), transparent),
+      color-mix(in srgb, var(--l-c) calc(var(--l-wash) * 41%), transparent) 25%,
+      color-mix(in srgb, var(--l-c) calc(var(--l-wash) * 18%), transparent) 45%,
+      color-mix(in srgb, var(--l-c) calc(var(--l-wash) * 7%), transparent) 70%, transparent); }
+  /* On the back the wash belongs to the exploded drawing: laid out in the drawing's own cell (template) */
+  .back .scene .stage { grid-area: 1 / 1; }
+  .back .scene::before { position: static; grid-area: 1 / 1; translate: none; margin: calc(var(--l-wash-r) * -1); }
+  .machine:is([data-state="on"], [data-state="warn"]) .state .light::before,
+  .machine:is([data-state="on"], [data-state="warn"]) .back .scene::before { opacity: 1; }
+  .machine:is([data-state="on"], [data-state="warn"]) .icon svg { stroke: color-mix(in srgb, var(--l-c) var(--l-tint), var(--muted)); }
+  .machine:is([data-state="on"], [data-state="warn"]):hover .icon svg { stroke: color-mix(in srgb, var(--l-c) var(--l-tint), var(--ink)); }
+  .machine:is([data-state="on"], [data-state="warn"]) .bar:not(.hot) i { background: color-mix(in srgb, var(--l-c) var(--l-tint), var(--muted)); }
+
+  /* Mid-flip a card's face is edge-on to the lamp: it dims, then lights again */
+  .machine .face::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--l-shade);
+    opacity: calc(var(--l-flip-dim) * sin(var(--l-turn) * 180deg)); }
+
+  /* Wet street: a thin streak of a light's colour on the surface below it */
+  .light.on, .light.warn { position: relative; }
+  .light.on::after, .light.warn::after {
+    content: ""; position: absolute; left: 50%; top: calc(100% + 2px); width: 1.5px; height: var(--l-streak);
+    translate: -50% 0; border-radius: 1px; pointer-events: none;
+    background: linear-gradient(color-mix(in srgb, var(--l-c) var(--l-streak-a), transparent), transparent); }
+
+  /* Bounce: a lit card's colour on the facing edge of its neighbour (light.js sets --l-bl-*) */
+  .machine .face::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+    padding: 1px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    background:
+      linear-gradient(to right, var(--l-bl-l, transparent), transparent var(--l-reach)),
+      linear-gradient(to left, var(--l-bl-r, transparent), transparent var(--l-reach)),
+      linear-gradient(to bottom, var(--l-bl-t, transparent), transparent var(--l-reach)),
+      linear-gradient(to top, var(--l-bl-b, transparent), transparent var(--l-reach)); }
+
+  /* Sweep: one band of lamp light crosses the face coming round as a card turns */
+  .machine[data-l-sweep][data-open="true"] .back,
+  .machine[data-l-sweep][data-open="false"] .front { animation: l-sweep .7s cubic-bezier(.4, 0, .2, 1) .1s both; }
+
+  /* Depth: higher parts catch more lamp light; a hot part throws an amber pool on the part
+     under it (state.js partDepth gives --lv and --dz from the drawing itself) */
+  .parts { --l-rx: 56deg; --l-rz: -38deg; }   /* the drawing's tilt, as in .machine[data-open] .parts */
+  .stage { transition-property: transform, --l-open; }
+  .machine[data-open="true"] .stage { --l-open: 1; }
+  .stage .shape { transform-style: preserve-3d; --l-face: var(--surface);
+    --l-drop: calc(var(--dz, 0) * var(--l-open));   /* px above the part under it, right now */
+    /* the shadow's offset on screen (away from the lamp), turned into the drawing's tilted plane */
+    --l-ox: calc(var(--sx) * var(--l-part-k) * var(--l-drop));
+    --l-oy: calc(var(--sy) * var(--l-part-k) * var(--l-drop) / cos(var(--l-rx)));
+    --l-u: calc(var(--l-ox) * cos(var(--l-rz)) + var(--l-oy) * sin(var(--l-rz)));
+    --l-v: calc(var(--l-oy) * cos(var(--l-rz)) - var(--l-ox) * sin(var(--l-rz)));
+    /* shading by height: the top layer faces the lamp, the lower ones sit in its shade */
+    background: color-mix(in srgb, #fff calc(var(--l-layer-light) * var(--lv, 0) * var(--l-open)),
+      color-mix(in srgb, var(--l-shade) calc(var(--l-layer-dark) * (1 - var(--lv, 0)) * var(--l-open)), var(--l-face))); }
+  .shape.hot { --l-face: color-mix(in srgb, var(--amber) 12%, var(--surface)); }
+  /* a lifted part's shadow: its own outline dropped onto the part under it, cut off where that part ends */
+  .stage .shape::before { content: ""; position: absolute; inset: -1.5px; border-radius: inherit; pointer-events: none;
+    background: var(--l-shade); opacity: calc(var(--l-part-a) * min(1, var(--l-drop) / 6));
+    transform: translate3d(calc(var(--l-u) * 1px), calc(var(--l-v) * 1px), calc(.5px - var(--l-drop) * 1px));
+    clip-path: inset(calc(max(0, 0 - var(--rt, 999) - var(--l-v)) * 1px) calc(max(0, var(--l-u) - var(--rr, 999)) * 1px)
+                     calc(max(0, var(--l-v) - var(--rb, 999)) * 1px) calc(max(0, 0 - var(--rl, 999) - var(--l-u)) * 1px)); }
+  /* a lifted problem part throws an amber pool on what is under it */
+  .shape.hot::after { content: ""; position: absolute; inset: calc(-1.5px - var(--l-reach)); border: var(--l-reach) solid transparent;
+    border-radius: calc(8px + var(--l-reach)); pointer-events: none; opacity: min(1, var(--l-drop) / 6);
+    transform: translateZ(calc(.6px - var(--l-drop) * 1px));
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--amber) var(--l-under), transparent),
+      color-mix(in srgb, var(--amber) calc(var(--l-under) * .4), transparent) 45%,
+      color-mix(in srgb, var(--amber) calc(var(--l-under) * .14), transparent) 75%, transparent) border-box; }
+  .machine:is([data-state="on"], [data-state="warn"]) .parts .shape:not(.hot) { border-color: color-mix(in srgb, var(--l-c) var(--l-tint), var(--muted)); }
+  .parts .shape.hot { --l-c: var(--amber); box-shadow: 0 0 var(--l-core, 6px) color-mix(in srgb, var(--amber) 45%, transparent); }
+  .chain[data-open="true"] .node[data-state="on"] { box-shadow: 0 14px 18px -10px color-mix(in srgb, var(--sage) 40%, transparent); }
+
+  /* Phone trim (lite only; full is never trimmed). Same trims as the template (owner test
+     2026-11-30): no soft card shadow, no masked bounce border, no filters on the drawings or
+     the activity light, no page-wide lamp pool, the hidden face hidden once the turn is over,
+     and no wash layer under an unlit light. */
+  &[data-light="lite"] {
+    .machine::after, .machine .face::before { display: none; }
+    .icon svg, .machine .led { filter: none; }
+    body::before { display: none; }
+    .machine .back, .machine[data-open="true"] .front {
+      visibility: hidden; transition: --l-surf .25s var(--ease), --l-edge .25s var(--ease), visibility 0s .8s; }
+    .machine[data-open="true"] .back { visibility: visible; transition: --l-surf .25s var(--ease), --l-edge .25s var(--ease), visibility 0s; }
+    .machine:not([data-state="on"], [data-state="warn"]) :is(.state .light, .back .scene)::before { display: none; }
+  }
+  &[data-light="full"] { .machine::before, .machine::after, .fig::before { will-change: translate; } }
+}
+@keyframes l-sweep { from { --l-sweep: -20%; } to { --l-sweep: 120%; } }
+/* ==== end of Lighting ==== */
+
+.overview-title { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 18px; min-width: 0; }
+.overview-title h1, #overview .view-head > p { display: flex; align-items: center; min-height: 32px; }
+#overview .view-head:has(.overview-attention:not([hidden])) #overall-title { color: var(--muted); text-shadow: none; }
+.overview-attention { min-width: 0; }
+.overview-attention summary {
+  display: flex; align-items: center; gap: 10px; width: fit-content; min-height: 32px; padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--amber) 36%, var(--line)); border-radius: 4px;
+  background: color-mix(in srgb, var(--amber) 9%, var(--surface)); color: var(--amber);
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.overview-attention summary::-webkit-details-marker { display: none; }
+.overview-attention summary::after {
+  content: ''; width: 6px; height: 6px; margin: -3px 2px 0;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.overview-attention[open] summary::after { transform: rotate(225deg); margin-top: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .overview-attention:not([open]) summary .light {
+    animation: attention-pulse 2.2s var(--ease) infinite;
+  }
+}
+@keyframes attention-pulse {
+  0%, 100% { filter: brightness(1); }
+  40% { filter: brightness(1.75); }
+}
+.overview-attention summary:hover { border-color: currentColor; }
+.overview-attention summary:active { transform: translateY(1px); }
+.attention-list, .diagnosis-steps { list-style: none; padding: 0; margin: 0; }
+.attention-list { display: grid; gap: 10px; padding-top: 12px; max-width: 34rem; }
+.attention-row { display: flex; align-items: baseline; gap: 10px; }
+.attention-row > .light { flex: none; }
+.attention-name { display: flex; gap: 10px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.attention-reason { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+.attention-reason a { font-size: inherit; color: var(--ink); }
+.offline-diagnosis { margin-top: 16px; padding-top: 12px; scroll-margin-top: 110px; }
+.offline-diagnosis summary { cursor: pointer; }
+.offline-diagnosis summary:hover { color: var(--ink); }
+.diagnosis-steps { margin-top: 8px; }
+.diagnosis-step { padding: 8px 0 8px 12px; border-left: 1px solid var(--line); }
+.diagnosis-step .note { margin-left: 20px; }
+.attention-reason .note, .diagnosis-step .note, .disk-growth { margin-top: 0; }
+.folder-backlog { grid-column: 1 / -1; margin: -8px 0 0 20px; }
+.disk-growth { display: block; }
