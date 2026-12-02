@@ -1,0 +1,36 @@
+name: Public checks
+
+on:
+  push:
+    branches: [project]
+  pull_request:
+    branches: [project]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out project materials
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Check out generated Pages files
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: ${{ github.repository }}
+          ref: main
+          path: public-site
+          persist-credentials: false
+      - name: Validate documentation and snapshot
+        run: python3 scripts/check_public.py public-site
+      - name: Verify the public control boundary
+        run: node --test scripts/public-controls.test.cjs
+        env:
+          PUBLIC_SITE: public-site
